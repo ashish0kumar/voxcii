@@ -14,6 +14,7 @@ Terminal-based ASCII 3D model viewer written in C++
 
 * Real-time 3D rendering in the terminal
 * ASCII shading based on surface lighting
+* Solid and shaded block rendering
 * Z-buffer for correct depth and occlusion
 * Supports **OBJ** and **STL** models
 * Polygon triangulation for complex OBJ faces
@@ -55,11 +56,29 @@ make
 
 ### Options
 
-| Flag                   | Description                 |
-| ---------------------- | --------------------------- |
-| `-i`, `--interactive`  | Enable manual rotation      |
-| `-c`, `--color`        | Enable colored rendering    |
-| `-z`, `--zoom <value>` | Initial zoom (default: 100) |
+| Flag                       | Description                                          |
+| -------------------------- | ---------------------------------------------------- |
+| `-i`, `--interactive`      | Enable manual rotation                               |
+| `-c`, `--color`            | Enable colored rendering                             |
+| `-z`, `--zoom <value>`     | Initial zoom (default: 100)                          |
+| `-g`, `--glyphs <mode>`    | Rendering style: `ascii` (default), `blocks`, `solid` |
+| `--ramp <chars>`           | Custom UTF-8 shade ramp, dark to light               |
+
+### Glyph modes
+
+| Mode     | Description                                                                                                                                  |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ascii`  | Default. Shading with ASCII characters                                                                                                       |
+| `blocks` | Shading with ` ░▒▓█`. Works on any terminal, no color needed                                                                                 |
+| `solid`  | Solid `█` cells with 16 levels of brightness, blended between your terminal's background and foreground so it matches your colorscheme       |
+
+```
+./voxcii model.obj                    # ASCII
+./voxcii -g solid model.obj           # solid, follows your theme
+./voxcii -g blocks model.obj          # ░▒▓█ shading
+./voxcii -g solid -c model.obj        # solid, tinted by .mtl material colors
+./voxcii --ramp " ·•●" model.obj      # custom ramp
+```
 
 ### Controls
 
@@ -79,6 +98,8 @@ make
 * Output quality depends on terminal size and font
 * Color support depends on terminal + ncurses capabilities
 * OBJ material colors require the `.mtl` file to be present
+* `solid` reads your terminal's foreground and background colors at startup, so it needs a terminal that answers color queries (OSC 10/11) and supports 24-bit color. Otherwise it falls back to fixed 256-color grays, and to `blocks` if there is no color at all
+* Glyph modes need a UTF-8 terminal and font with block characters
 
 ## Contributing
 
