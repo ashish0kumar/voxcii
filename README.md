@@ -5,7 +5,7 @@ Terminal-based 3D model viewer written in C++
 </p>
 
 <p align="center">
-<img src="https://github.com/user-attachments/assets/540dbbcf-1fdb-4e7d-a7fb-486366302226" width="70%" />
+<img src="https://github.com/user-attachments/assets/9ef82359-5990-40e2-977a-1d509d6216b5" width="60%" />
 </p>
 
 ---
