@@ -1,7 +1,7 @@
 <h1 align="center">voxcii</h1>
 
 <p align="center">
-Terminal-based ASCII 3D model viewer written in C++
+Terminal-based 3D model viewer written in C++
 </p>
 
 <p align="center">
