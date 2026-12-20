@@ -4,8 +4,10 @@
 #include <algorithm>
 #include <array>
 #include <ncurses.h>
+#include <cstdio>
+#include <string>
 
-Surface::Surface(int w, int h, float lw, float lh) 
+Surface::Surface(int w, int h, float lw, float lh)
     : width(w), height(h), logical_w(lw), logical_h(lh) {
     dx = logical_w / width;
     dy = logical_h / height;
@@ -24,9 +26,9 @@ int Surface::idxY(float y) const {
     return std::clamp((int)std::floor(y / dy), 0, height - 1);
 }
 
-void Surface::drawTriangle(const Triangle& inTri, char c, int mat_idx) {
+void Surface::drawTriangle(const Triangle& inTri, char c, int mat_idx, int shade) {
     // basic orientation culling
-    if ((inTri.p2.x - inTri.p1.x) * (inTri.p3.y - inTri.p2.y) < 
+    if ((inTri.p2.x - inTri.p1.x) * (inTri.p3.y - inTri.p2.y) <
         (inTri.p3.x - inTri.p2.x) * (inTri.p2.y - inTri.p1.y)) return;
 
     // sort by X for scanning
@@ -38,7 +40,7 @@ void Surface::drawTriangle(const Triangle& inTri, char c, int mat_idx) {
 
     float xi = pts[0].x + dx/2.0f;
     float xf = pts[2].x - dx/2.0f;
-    
+
     int x_start = idxX(xi);
     int x_end = idxX(xf);
 
@@ -69,6 +71,7 @@ void Surface::drawTriangle(const Triangle& inTri, char c, int mat_idx) {
                 p.z = depth;
                 p.c = c;
                 p.material = mat_idx;
+                p.shade = shade;
             }
         }
     }
@@ -104,4 +107,50 @@ void Surface::printNCurses(bool color_support) const {
             }
         }
     }
+}
+
+void Surface::printGlyphs(const GlyphStyle& s) const {
+    if (s.ramp.empty()) return;
+    std::string out;
+    out.reserve((size_t)width * height * 6);
+    out += "\x1b[H";
+    int last = -1;
+
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            const auto& p = pixels[y * width + x];
+            if (std::isinf(p.z)) {
+                if (last != -1) { out += "\x1b[0m"; last = -1; }
+                out += ' ';
+                continue;
+            }
+            size_t gi = std::min<size_t>((size_t)p.shade, s.ramp.size() - 1);
+
+            if (s.use_color && !s.palette.empty()) {
+                int mat = s.use_material ? p.material : -1;
+                int lvl = std::min(p.shade, s.color_levels - 1);
+                size_t idx = (size_t)((mat + 1) * s.color_levels + lvl);
+                if (idx >= s.palette.size()) idx = (size_t)lvl;
+                int col = s.palette[idx];
+                if (col != last) {
+                    if (s.truecolor) {
+                        out += "\x1b[38;2;" + std::to_string((col >> 16) & 255) + ";" +
+                               std::to_string((col >> 8) & 255) + ";" +
+                               std::to_string(col & 255) + "m";
+                    } else {
+                        out += "\x1b[38;5;" + std::to_string(col) + "m";
+                    }
+                    last = col;
+                }
+            } else if (last != -1) {
+                out += "\x1b[0m";
+                last = -1;
+            }
+            out += s.ramp[gi];
+        }
+        if (y < height - 1) out += "\r\n";
+    }
+    out += "\x1b[0m";
+    fwrite(out.data(), 1, out.size(), stdout);
+    fflush(stdout);
 }
